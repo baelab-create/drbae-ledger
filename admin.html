@@ -13,6 +13,7 @@
 .pc{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:13px 15px}
 .pc h4{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:6px}
 .pc h4 a{color:inherit;text-decoration:none}
+tr.mvrow td,tr.mvrow th{color:var(--muted,#888);font-weight:400;font-size:12px}
 .pc.hq{border-color:var(--ok);box-shadow:inset 3px 0 0 var(--ok)}
 .pc h4 a:hover{color:var(--ok);text-decoration:underline}
 .pc .row{display:flex;justify-content:space-between;font-size:12.5px;padding:2px 0;border-bottom:1px dashed var(--line-2)}
@@ -336,8 +337,8 @@ function renderOver(){
     rows.forEach(function(r){ if(C.isDone(r.v)) done++; else miss++; if(C.noOrderFlag(r.s,r.o)) no++; });
     // 이 달 주문은 관리대장에 들어온 그 달 주문 전부(제외 거래처만 뺌) — 월말 자료 '기간 발주 금액'과 같은 기준.
     // (관리 대상 판정은 등록일 기준이라, 이관 승인으로 등록 전 주문까지 넘어온 거래처의 그 달 주문이 빠지던 문제)
-    var L=LED[p.key]||{shops:[],orders:[]}, exS={}; L.shops.forEach(function(s){ if(s.status==='제외') exS[s.id]=1; });
-    (L.orders||[]).forEach(function(o){ if(ym(o.date)!==m || exS[o.shopId]) return; amt+=+o.amount||0; cnt++; });
+    var L=LED[p.key]||{shops:[],orders:[]}, exS={}, mvOf=movedMap(L), mva=0; L.shops.forEach(function(s){ if(s.status==='제외') exS[s.id]=1; });
+    (L.orders||[]).forEach(function(o){ if(ym(o.date)!==m || exS[o.shopId]) return; if(isMoved(o,mvOf)){ mva+=+o.amount||0; return; } amt+=+o.amount||0; cnt++; });
     T.shops+=rows.length; T.done+=done; T.miss+=miss; T.no+=no; T.amt+=amt;
     h+='<div class="pc"><h4><a href="'+esc(link(p))+'&view=1" target="_blank" rel="noopener">'+esc(p.name)+'</a>'+(p.active===false?'<span class="pill idle">중지</span>':'')+'</h4>'
       +'<div class="row"><span>관리 거래처</span><b>'+rows.length+'</b></div>'
@@ -345,6 +346,7 @@ function renderOver(){
       +'<div class="row'+(miss?' bad':'')+'"><span>미이행</span><b>'+miss+'</b></div>'
       +'<div class="row'+(no?' warn':'')+'"><span>3개월 무주문</span><b>'+no+'</b></div>'
       +'<div class="row"><span>이 달 주문</span><b>'+won(amt)+'원 <span class="muted">'+cnt+'건</span></b></div>'
+      +(mva?'<div class="row"><span class="muted">└ 이관 전 매출 (별도)</span><b class="muted">'+won(mva)+'원</b></div>':'')
       +'<div class="foot">마지막 접속 '+esc(p.lastSeen||LED[p.key]&&LED[p.key].lastSeen||'없음')+'</div></div>';
   });
   $('oGrid').innerHTML=h||'<div class="empty"><b>파트너가 없습니다</b>파트너 관리 탭에서 등록해 주세요.</div>';
@@ -610,6 +612,11 @@ function removePartner(pid){
   }).catch(function(e){ toast('실패: '+e.message); });
 }
 
+/* 다른 지점에서 이관된 거래처 — shop.movedFrom {partner, until:'YYYY-MM-DD', at} (본사 전용 필드).
+   until 이하 날짜의 주문은 '이관 전 매출'로 따로 집계한다. 포함은 하되 그 파트너 실적과 섞지 않는다. */
+function movedMap(L){ var o={}; (L.shops||[]).forEach(function(s){ var f=s.movedFrom; if(f&&f.until) o[s.id]=f; }); return o; }
+function isMoved(o,mvOf){ var f=mvOf[o.shopId]; return f && String(o.date||'').slice(0,10)<=f.until ? (f.partner||'이전 지점') : ''; }
+
 /* ── 월말 ── */
 /* 기간별 파트너 발주 금액 — 관리대장 주문(orders) 기준. 거래처 수는 기간 내 주문 금액 > 0 인 곳 */
 function rangeMonths(){
@@ -620,10 +627,13 @@ function rangeRows(){
   var ms=rangeMonths(), rows=[];
   realPartners().forEach(function(p){
     var L=LED[p.key]||{shops:[],orders:[]}, ex={}; L.shops.forEach(function(s){ if(s.status==='제외') ex[s.id]=1; });
-    var by={}, shopAmt={}; ms.forEach(function(m){ by[m]=0; });
-    L.orders.forEach(function(o){ var m=ym(o.date); if(!(m in by) || ex[o.shopId]) return; var a=+o.amount||0; by[m]+=a; shopAmt[o.shopId]=(shopAmt[o.shopId]||0)+a; });
-    var tot=0; ms.forEach(function(m){ tot+=by[m]; });
-    rows.push({p:p, shops:Object.keys(shopAmt).filter(function(k){ return shopAmt[k]>0; }).length, by:by, tot:tot});
+    var mvOf=movedMap(L), by={}, mv={}, mvFrom={}, shopAmt={}, mvShop={}; ms.forEach(function(m){ by[m]=0; mv[m]=0; });
+    L.orders.forEach(function(o){ var m=ym(o.date); if(!(m in by) || ex[o.shopId]) return; var a=+o.amount||0, f=isMoved(o,mvOf);
+      if(f){ mv[m]+=a; mvFrom[f]=1; mvShop[o.shopId]=(mvShop[o.shopId]||0)+a; return; }
+      by[m]+=a; shopAmt[o.shopId]=(shopAmt[o.shopId]||0)+a; });
+    var tot=0, mtot=0; ms.forEach(function(m){ tot+=by[m]; mtot+=mv[m]; });
+    rows.push({p:p, shops:Object.keys(shopAmt).filter(function(k){ return shopAmt[k]>0; }).length, by:by, tot:tot,
+      mv:mtot>0?{from:Object.keys(mvFrom).join(', '), shops:Object.keys(mvShop).filter(function(k){ return mvShop[k]>0; }).length, by:mv, tot:mtot}:null});
   });
   rows.sort(function(a,b){ return b.tot-a.tot; });
   return {ms:ms, rows:rows};
@@ -633,17 +643,22 @@ function renderRange(){
   if(!$('rTo').value) $('rTo').value=ym(today());
   var R=rangeRows(), ml=function(m){ return (+m.slice(5))+'월'; };
   $('tRange').tHead.innerHTML='<tr><th>파트너</th><th class="num">거래처</th>'+R.ms.map(function(m){ return '<th class="num">'+ml(m)+'</th>'; }).join('')+'<th class="num">합계</th></tr>';
-  var live=R.rows.filter(function(r){ return r.tot>0; }), zero=R.rows.filter(function(r){ return !(r.tot>0); });
-  var T={shops:0,by:{},tot:0}; R.ms.forEach(function(m){ T.by[m]=0; });
+  var live=R.rows.filter(function(r){ return r.tot>0||r.mv; }), zero=R.rows.filter(function(r){ return !(r.tot>0)&&!r.mv; });
+  var T={shops:0,by:{},tot:0}, MV={by:{},tot:0}; R.ms.forEach(function(m){ T.by[m]=0; MV.by[m]=0; });
   $('tRange').tBodies[0].innerHTML=live.map(function(r){ T.shops+=r.shops; T.tot+=r.tot; R.ms.forEach(function(m){ T.by[m]+=r.by[m]; });
-    return '<tr><td><b>'+esc(r.p.name)+'</b></td><td class="num">'+r.shops+'</td>'+R.ms.map(function(m){ return '<td class="num">'+won(r.by[m])+'</td>'; }).join('')+'<td class="num"><b>'+won(r.tot)+'</b></td></tr>'; }).join('')
+    var h='<tr><td><b>'+esc(r.p.name)+'</b></td><td class="num">'+r.shops+'</td>'+R.ms.map(function(m){ return '<td class="num">'+won(r.by[m])+'</td>'; }).join('')+'<td class="num"><b>'+won(r.tot)+'</b></td></tr>';
+    if(r.mv){ MV.tot+=r.mv.tot; R.ms.forEach(function(m){ MV.by[m]+=r.mv.by[m]; });
+      h+='<tr class="mvrow"><td>└ '+esc(r.mv.from)+' 이관분 <span class="muted small">(이관 전 매출 · 별도)</span></td><td class="num">'+r.mv.shops+'</td>'+R.ms.map(function(m){ return '<td class="num">'+(r.mv.by[m]?won(r.mv.by[m]):'—')+'</td>'; }).join('')+'<td class="num">'+won(r.mv.tot)+'</td></tr>'; }
+    return h; }).join('')
     || '<tr><td colspan="'+(R.ms.length+3)+'" class="empty">이 기간에 주문이 없습니다.</td></tr>';
-  $('tRange').tFoot.innerHTML='<tr><th>파트너 합계</th><th class="num">'+T.shops+'</th>'+R.ms.map(function(m){ return '<th class="num">'+won(T.by[m])+'</th>'; }).join('')+'<th class="num">'+won(T.tot)+'</th></tr>';
+  $('tRange').tFoot.innerHTML='<tr><th>파트너 합계 <span class="muted small">(이관분 제외)</span></th><th class="num">'+T.shops+'</th>'+R.ms.map(function(m){ return '<th class="num">'+won(T.by[m])+'</th>'; }).join('')+'<th class="num">'+won(T.tot)+'</th></tr>'
+    +(MV.tot?'<tr class="mvrow"><th>이관분 합계 <span class="muted small">(별도)</span></th><th></th>'+R.ms.map(function(m){ return '<th class="num">'+won(MV.by[m])+'</th>'; }).join('')+'<th class="num">'+won(MV.tot)+'</th></tr>':'');
   $('rNote').textContent=zero.length?('이 기간 주문 없음: '+zero.map(function(r){ return r.p.name; }).join(', ')):'';
 }
 function csvRange(){
   var R=rangeRows(), head=['파트너','거래처'].concat(R.ms.map(function(m){ return m; }),['합계']), rows=[head];
-  R.rows.forEach(function(r){ rows.push([r.p.name, r.shops].concat(R.ms.map(function(m){ return Math.round(r.by[m]); }), [Math.round(r.tot)])); });
+  R.rows.forEach(function(r){ rows.push([r.p.name, r.shops].concat(R.ms.map(function(m){ return Math.round(r.by[m]); }), [Math.round(r.tot)]));
+    if(r.mv) rows.push([r.p.name+' · '+r.mv.from+' 이관분(별도)', r.mv.shops].concat(R.ms.map(function(m){ return Math.round(r.mv.by[m]); }), [Math.round(r.mv.tot)])); });
   dl(C.toCSV(rows), '배랩_파트너별_발주금액_'+R.ms[0]+'_'+R.ms[R.ms.length-1]+'.csv');
 }
 function renderMonth(){
