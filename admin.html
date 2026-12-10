@@ -13,6 +13,7 @@
 .pc{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:13px 15px}
 .pc h4{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:6px}
 .pc h4 a{color:inherit;text-decoration:none}
+.pc.hq{border-color:var(--ok);box-shadow:inset 3px 0 0 var(--ok)}
 .pc h4 a:hover{color:var(--ok);text-decoration:underline}
 .pc .row{display:flex;justify-content:space-between;font-size:12.5px;padding:2px 0;border-bottom:1px dashed var(--line-2)}
 .pc .row:last-child{border-bottom:0}
@@ -294,10 +295,42 @@ function pRows(p, m){
 
 /* ── 개요 ── */
 function stat(n,l,c){ return '<div class="stat'+(c?' '+c:'')+'"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>'; }
+/* 본사 카드 — 발송 데이터(private/mapdata, 1~2회 읽기)와 거래처 마스터(shop_master)를 세션당 한 번만 읽는다.
+   본사 직접 = 거래처 마스터에 파트너 연결이 없는 거래처ID */
+var HQ=null, HQ_LOADING=false;
+function loadHQ(){
+  if(HQ||HQ_LOADING) return; HQ_LOADING=true;
+  var mref=db.collection('private').doc('mapdata');
+  mref.get().then(function(d){
+    if(!d.exists) throw new Error('발송 데이터 없음');
+    var n=d.data().chunks||0, ps=[]; for(var i=0;i<n;i++) ps.push(mref.collection('chunks').doc(String(i)).get());
+    return Promise.all([Promise.all(ps), db.collection('shop_master').get()]);
+  }).then(function(x){
+    var rows=C.parseCSV(x[0].map(function(c){ return c.exists?c.data().t:''; }).join('')), linked={};
+    x[1].docs.forEach(function(d){ var o=d.data(); if(o.partner&&o.partner.ledgerKey) linked[d.id]=1; });
+    HQ={rows:rows.filter(function(r){ return r['거래처ID'] && !r['거래처제외']; }).map(function(r){ return {id:r['거래처ID'], no:r['주문번호'], d:String(r['발송일']||'').slice(0,10), a:+r['최종 상품별 총 주문금액']||0}; }), linked:linked};
+    renderOver();
+  }).catch(function(e){ HQ={err:e.message}; renderOver(); });
+}
+function hqCard(m){
+  if(!HQ){ loadHQ(); return '<div class="pc hq"><h4>본사 (전체)</h4><div class="muted small">발송 데이터 읽는 중…</div></div>'; }
+  if(HQ.err) return '<div class="pc hq"><h4>본사 (전체)</h4><div class="muted small">읽기 실패: '+esc(HQ.err)+'</div></div>';
+  var last={}, all={}, mAmt=0, mNo={}, dAmt=0, dNo={};
+  HQ.rows.forEach(function(r){ all[r.id]=1; if(!last[r.id]||r.d>last[r.id]) last[r.id]=r.d;
+    if(r.d.slice(0,7)!==m) return; mAmt+=r.a; mNo[r.no]=1; if(!HQ.linked[r.id]){ dAmt+=r.a; dNo[r.no]=1; } });
+  var cut=C.addMonths(m,-2)+'-01', ids=Object.keys(all), direct=ids.filter(function(id){ return !HQ.linked[id]; }), no=direct.filter(function(id){ return last[id]<cut; }).length;
+  return '<div class="pc hq"><h4>본사 (전체)</h4>'
+    +'<div class="row"><span>전체 거래처</span><b>'+ids.length+'</b></div>'
+    +'<div class="row"><span>본사 직접 거래처</span><b>'+direct.length+'</b></div>'
+    +'<div class="row'+(no?' warn':'')+'"><span>직접 · 3개월 무주문</span><b>'+no+'</b></div>'
+    +'<div class="row"><span>이 달 전체 주문</span><b>'+won(mAmt)+'원 <span class="muted">'+Object.keys(mNo).length+'건</span></b></div>'
+    +'<div class="row"><span>이 달 본사 직접</span><b>'+won(dAmt)+'원 <span class="muted">'+Object.keys(dNo).length+'건</span></b></div>'
+    +'<div class="foot">발송 데이터 기준 · 직접 = 파트너 미배정</div></div>';
+}
 function renderOver(){
   var m=$('oMonth').value||ym(today());
   $('overTitle').textContent=m.slice(0,4)+'년 '+(+m.slice(5))+'월 파트너별 현황';
-  var T={shops:0,done:0,miss:0,no:0,amt:0}, h='';
+  var T={shops:0,done:0,miss:0,no:0,amt:0}, h=hqCard(m);
   realPartners().forEach(function(p){
     var rows=pRows(p,m), done=0,miss=0,no=0,amt=0,cnt=0;
     rows.forEach(function(r){ if(C.isDone(r.v)) done++; else miss++; if(C.noOrderFlag(r.s,r.o)) no++; });
