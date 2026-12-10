@@ -630,7 +630,7 @@ function shopBody(s){
     +'<div class="k"><b>원장님 / 담당자</b><span>'+esc(whoText(s)||'—')+'</span></div>'
     +'<div class="k"><b>연락처</b><span>'+(s.phone?telHtml(s.phone):'—')+(s.phone2&&s.phone2!==s.phone?' <span class="muted small">주문 '+telHtml(s.phone2)+'</span>':'')+'</span></div>'
     +'<div class="k wide2"><b>주소</b><span>'+esc(s.addr||'—')+'</span></div>'
-    +'<div class="k"><b>등록일</b><span>'+esc(s.regDate||'—')+(s.orderFrom?' <em class="muted small">(주문 '+esc(s.orderFrom)+'부터 반영)</em>':'')+'</span></div>'
+    +'<div class="k"><b>등록일</b><span>'+esc(s.regDate||'—')+(s.orderFrom?' <em class="muted small">(주문 '+esc(s.orderFrom)+'부터 반영)</em>':'')+(s.movedFrom&&s.movedFrom.until?' <em class="muted small">· '+esc(s.movedFrom.until)+'까지 주문은 '+esc(s.movedFrom.partner||'이전 지점')+' 이관분(별도)</em>':'')+'</span></div>'
     +'<div class="k wide"><b>바로가기</b><span class="sb-links">'+(s.insta?linkBtn(s.insta,'인스타그램'):'<em>인스타그램 없음</em>')+(s.naver?linkBtn(s.naver,'네이버 플레이스'):'<em>네이버 플레이스 없음</em>')+'</span></div>'
     +'</div>'
     +((s.tags||[]).length?'<div class="sb-evtags">'+evTags(s)+'</div>':'')
@@ -951,9 +951,10 @@ function renderDrawer(){
     var months=Object.keys(byM).sort().reverse().slice(0,6);
     h+='<div class="tw" style="margin:0"><table><thead><tr><th class="num">발송일</th><th>상품</th><th class="num">수량</th><th class="num">금액</th></tr></thead><tbody>';
     months.forEach(function(k){
-      var sum=0; byM[k].forEach(function(x){ sum+=+x.amount||0; });
-      h+='<tr style="background:#F2F0EA"><td class="num" colspan="3"><b>'+k+'</b> <span class="muted small">'+byM[k].length+'건</span></td><td class="num"><b>'+won(sum)+'원</b></td></tr>';
-      byM[k].forEach(function(x){ h+='<tr><td class="num muted">'+esc(x.date)+'</td><td>'+esc(x.product)+(x.option?'<div class="muted small">'+esc(x.option)+'</div>':'')+'</td><td class="num">'+esc(x.qty)+'</td><td class="num">'+won(x.amount)+'</td></tr>'; });
+      var mvU=(s.movedFrom&&s.movedFrom.until)||'', mvN=(s.movedFrom&&s.movedFrom.partner)||'이전 지점', mvAll=!!mvU;
+      var sum=0; byM[k].forEach(function(x){ sum+=+x.amount||0; if(!(mvU&&String(x.date)<=mvU)) mvAll=false; });
+      h+='<tr style="background:#F2F0EA"><td class="num" colspan="3"><b>'+k+'</b> <span class="muted small">'+byM[k].length+'건</span>'+(mvAll?' <span class="muted small">· '+esc(mvN)+' 이관분 (별도)</span>':'')+'</td><td class="num"><b>'+won(sum)+'원</b></td></tr>';
+      byM[k].forEach(function(x){ var mv=mvU&&String(x.date)<=mvU; h+='<tr'+(mv?' style="opacity:.6"':'')+'><td class="num muted">'+esc(x.date)+(mv?'<div class="small">이관 전</div>':'')+'</td><td>'+esc(x.product)+(x.option?'<div class="muted small">'+esc(x.option)+'</div>':'')+'</td><td class="num">'+esc(x.qty)+'</td><td class="num">'+won(x.amount)+'</td></tr>'; });
     });
     h+='</tbody></table></div>';
   }
