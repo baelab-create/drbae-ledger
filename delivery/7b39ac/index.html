@@ -22,7 +22,7 @@ h2{font-size:18px;margin:0}#branches{display:grid;grid-template-columns:1fr 1fr;
 <script>
 const $=s=>document.querySelector(s),bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function openBoard(){
-const raw=bytes('zcjUhm/9v5OVOGAEi6RQJKeC6sLLjiKIkDzZZTQXTdvwRFEK1sXIm3GsxOkqdHaxmP8XvFqD7Kpqnaqub6W6PJ1bG7MS2uMIdgZF7lldUliJDVZrJbKTGOxVXo1+jMSayPuot859fSJ0DDRhQAyej/iYYyNzTxA1fjRnaM7uXoI+DC59uii6xCwGuMrcNRD4UuA3vVAFtK9vV1dROnQwG+45Xbn1j69E++m2fnnOeKZ/c1UlSpGnsfkAvx9k3LyumqgwMSCGIW8iPVQMNcC5qKcbWGypM+//PTb20rom95I7ST96gfp0UFejhHB2gsfnGA+peIpqyDXUJX8sPtHQ0PzcT9QlVGwRs+mLk6GdO5S4oG5uBKOwmC22SbJJcuzR/v/DnyBc0GoCxjcxURjn75A+Hi9M+bG3pTm9051Uy5d0ryJCwcEgIK0yWAEP+Nur45Ruoiao4sxhX+hB+fvhU8K8HhY0vlzRa/xh4gmX/h0mL6N6VRMdCtuBQt+X'), key=await crypto.subtle.importKey('raw',bytes(location.hash.slice(1).replaceAll('-','+').replaceAll('_','/')),'AES-GCM',false,['decrypt']);
+const raw=bytes('khMl56jLJfLF2SNJWeM5SYcfywi4lA8upPNcSuJGFM8YhN/gIm+P0QC9o3NjtFjsow4ST933Y6YhWpix9MtpPldibxfC75aQS52kH0JDJA0fvxg8NVb65d45b6c2YR2owkwSXQugEAChcaIyRA2Qgw78kyWe/FXKbf2CVsYyMtJgSVGMNYiuQxopeHDc38wmZE126u+ds7uPozC5B8uQq5RDeF9utsVlZ8VdCKT4D+yiKt7YVJkEV8ApE7T7K8qxwlY8+wTwlbeRKDZXMMvR0wFl4UXoyZ2wbsR5kvBJwt1rGv7Wv0u0gzqngeK0aj7xnqohLbPt93kQdyJb1ZOaq+jLVPA4RLJt1+oTHvy4qtd9AQ1atLHDYDQG9nEo/3OgWBFKMhJycdJf0HDb8nynWNUM08k7EUyx6Y/i6j6f1j5ZwpkTNpZQidkoLPLqLN7z4FaEgdWXSdnEIXnHLYQxQMCupbR+jHbmhvGruY46wUTZkf3S2fS72vTN5zRwKTMs7ZUHUkk7vKvNcQ=='), key=await crypto.subtle.importKey('raw',bytes(location.hash.slice(1).replaceAll('-','+').replaceAll('_','/')),'AES-GCM',false,['decrypt']);
 const d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12))));
 let balance=d.total,sums=d.branches.map(()=>0);
 function row(el,values,tag='td'){for(let value of values){let cell=document.createElement(tag);cell.textContent=value;el.append(cell)}}
@@ -33,13 +33,13 @@ let sent=d.total-balance,pct=(100*sent/d.total).toFixed(1)+'%';
 row($('tfoot').insertRow(),['누적',...sums,sent,balance]);
 d.branches.forEach((name,i)=>{let a=document.createElement('article');a.className='line';a.textContent=name;let b=document.createElement('b');b.textContent=sums[i]+'박스';a.append(b);$('#branches').append(a)});
 for(let [id,val] of Object.entries({heading:d.partner+' 납품 현황',product:d.product,stamp:d.date+' 기준',total:d.total+'박스',sent:sent+'박스',left:balance,rate:pct}))$('#'+id).textContent=val;
-const p=d.promo,price=Math.round(p.normal*(100-p.discount)/100),qty=Math.floor(p.base*p.unit/price);
-$('#offer').textContent='연말 '+p.discount+'% 할인 적용 시';
+const p=d.promo,price=Math.round(p.normal*(100-p.discount)/100),limited=Math.min(p.base,p.limit),regular=Math.floor((p.base*p.unit-limited*price)/p.unit),qty=limited+regular;
+$('#offer').textContent='연말 '+p.discount+'% 할인 · 최대 '+p.limit+'박스';
 $('#period').textContent=p.period;
 $('#before').textContent=p.base+'박스';
 $('#after').textContent=qty+'박스';
 $('#extra').textContent='+'+(qty-p.base)+'박스';
-$('#note').textContent='기존 잔여 '+p.base+'박스에 해당하는 금액 전액에 행사 단가를 적용한 예상 수량입니다. 이미 출고된 물량은 제외했습니다.';
+$('#note').textContent='행사 단가 '+limited+'박스 + 기존 계약 단가 '+regular+'박스 기준입니다. 이미 출고된 '+sent+'박스는 제외하고, 남은 계약금액으로 출고 가능한 수량을 계산했습니다.';
 $('.ring').style.setProperty('--p',pct);$('#msg').hidden=true;$('#board').hidden=$('#copy').hidden=false;
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('#copy').textContent='복사 완료';setTimeout(()=>$('#copy').textContent='링크 복사',2000)}catch{prompt('전체 링크를 복사해 주세요.',location.href)}}
 }
