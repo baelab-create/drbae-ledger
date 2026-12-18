@@ -1,5 +1,12 @@
 <!doctype html>
-<html lang="ko"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>닥터배 · 파트너 출고 현황</title>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>닥터배 · 파트너 출고 현황</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="닥터배">
+<meta property="og:title" content="닥터배 파트너 납품 현황">
+<meta property="og:description" content="지점별 출고 내역과 남은 납품 수량을 확인하세요.">
+<meta property="og:image" content="https://baelab-create.github.io/drbae-ledger/delivery/7b39ac/preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png"><meta property="og:image:alt" content="닥터배 파트너 납품 현황">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#16253a;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.035em;font-variant-numeric:tabular-nums;word-break:keep-all}
 main{width:min(840px,92%);margin:auto;padding:32px 0}header,.line,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}header{padding-bottom:18px;border-bottom:1px solid #d8dfe7}header span{font-size:13px;font-weight:700}button{font:inherit;color:inherit;cursor:pointer;background:white;border:1px solid #dbe1ea;border-radius:10px;padding:8px 13px;font-size:13px;font-weight:600}button:hover{background:#eaf0f7}h1{font-size:clamp(24px,4vw,32px);letter-spacing:-.06em;margin:24px 0 4px}small,footer,#stamp{color:#56677b;font-size:13px}.card,section{border-radius:20px;margin-top:18px;padding:26px;background:white;border:1px solid #e3e8ee}.card{background:linear-gradient(115deg,#112038,#203e59);color:white;border:none;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:32px}.card small{color:#d3dfec}.number{font-size:54px;line-height:1.3;font-weight:700;letter-spacing:-.045em}.number span{font-size:19px;margin-left:6px}.metrics{display:flex;gap:24px;margin-top:14px}.metrics b{display:block;font-size:19px}.ring{width:156px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#71e1cb var(--p),#ffffff26 0);flex:none}.ring div{display:grid;text-align:center;align-content:center;background:#1c354f;border-radius:50%;width:88%;height:88%}.ring b{font-size:26px;color:#85f2d9}
@@ -7,7 +14,7 @@ h2{font-size:18px;margin:0}#branches{display:grid;grid-template-columns:1fr 1fr;
 @media(max-width:540px){main{padding:16px 0}.card,section{padding:18px 14px;border-radius:16px}.card{gap:6px;padding:22px 16px}.ring{width:32vw;max-width:124px}.ring b{font-size:21px}.metrics{gap:15px}.metrics b,article b{font-size:16px}.number{font-size:44px}article{padding:12px 9px;font-size:13px}table{font-size:13px}th,td{font-size:12px;padding:12px 2px}small,footer,#stamp{font-size:12px}.line{flex-wrap:wrap}h2{font-size:16px}}
 @media print{button{display:none}.card{print-color-adjust:exact}section{break-inside:avoid}}
 #promo{background:#e7f7f2;border-color:#c6e8de;color:#104c45;break-inside:avoid}#promo small{color:#33675e}#change{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 8px;font-weight:600;font-size:18px}#after{font-size:26px;letter-spacing:-.05em}#extra{font-size:14px;background:#09685e;color:white;border-radius:20px;padding:4px 12px}#promo p{margin:0;font-size:13px;line-height:1.7}@media(max-width:400px){#change{gap:7px;font-size:16px}#after{font-size:22px}#extra{font-size:13px;padding:4px 8px}}
-</style>
+</style></head>
 <main><header><span>닥터배　/　파트너 출고 관리</span><button hidden id="copy">링크 복사</button></header>
 <div id="msg">출고 내역을 확인하고 있습니다.</div>
 <div hidden id="board">
@@ -22,7 +29,11 @@ h2{font-size:18px;margin:0}#branches{display:grid;grid-template-columns:1fr 1fr;
 <script>
 const $=s=>document.querySelector(s),bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function openBoard(){
-const raw=bytes('khMl56jLJfLF2SNJWeM5SYcfywi4lA8upPNcSuJGFM8YhN/gIm+P0QC9o3NjtFjsow4ST933Y6YhWpix9MtpPldibxfC75aQS52kH0JDJA0fvxg8NVb65d45b6c2YR2owkwSXQugEAChcaIyRA2Qgw78kyWe/FXKbf2CVsYyMtJgSVGMNYiuQxopeHDc38wmZE126u+ds7uPozC5B8uQq5RDeF9utsVlZ8VdCKT4D+yiKt7YVJkEV8ApE7T7K8qxwlY8+wTwlbeRKDZXMMvR0wFl4UXoyZ2wbsR5kvBJwt1rGv7Wv0u0gzqngeK0aj7xnqohLbPt93kQdyJb1ZOaq+jLVPA4RLJt1+oTHvy4qtd9AQ1atLHDYDQG9nEo/3OgWBFKMhJycdJf0HDb8nynWNUM08k7EUyx6Y/i6j6f1j5ZwpkTNpZQidkoLPLqLN7z4FaEgdWXSdnEIXnHLYQxQMCupbR+jHbmhvGruY46wUTZkf3S2fS72vTN5zRwKTMs7ZUHUkk7vKvNcQ=='), key=await crypto.subtle.importKey('raw',bytes(location.hash.slice(1).replaceAll('-','+').replaceAll('_','/')),'AES-GCM',false,['decrypt']);
+const id=new URLSearchParams(location.search).get('id');
+const legacy=!id;
+if(!legacy&&!/^[a-f0-9]{32}$/i.test(id))throw Error();
+const code=legacy?bytes(location.hash.slice(1).replaceAll('-','+').replaceAll('_','/')):Uint8Array.from(id.match(/../g),x=>parseInt(x,16));
+const raw=bytes(legacy?'C0bK7p0z35NPQuP21VrRdJtZ5LQ4nAWKVUTbKcQJiMEVemZWa5oYMxUYYao5CXWGT8YnbH5SQjSGLWubTwVYiOts7TPjpWZpqnSMLOqR0DANcGsXEIKj/hBc0XSRANbSwCHxcGVS6deVHbD3wymMTc7D1ofth+WHIl/DM+Ff6l5agOtBRMRwKPtoqksfyn7VP58WE1EhOcGDh/i0zAI8N3t0qlWH9g3wPz0V1LtyI/MZJtytiOPo9JfadqeFactEwwBShIuYfgbw6OesvP4aZixIkkJ2x4WVGzXnSCC9y/usUtjuSKl66uGkUizVN2GeVtFGVVK+PujZe6dGmt3hkhothjRmwCh/PmwIMsjEPB6Ra0tzRPeAg193PhdxvIjaRG8hvHOlylDLdNb3jGeCpE7BYdTGRXcVb18a8GPJMucbCsUvB39PraP0GeNuE4r5FZotJ7urKVSjtxK6uzXiLU9MDDiNGggnmrBPe3bRap3A9VEPZjL9':'uTAySnkrzRqnn1Zm45XNL8BM0PKODtXylhRfYZL2CgV2GAxElmRYjlY3OG00u/t95cjZiIQ5aS+OkRllpwuy4avAfCaPMpm0XQm2eCUrSInMcF0Xz6+2YaQaFbqomkorkK5eMNJX6LRJmAoH+2pGjYJre2lQSjbNgp8dXdNDFruqD+adPBGcBCrzvDrnzSxNYjGysr9HrUM7liZPwTTF/5gRwTmMuW56h6ROkbSRFUmO2os8H0UfO2CCyjfM6XUfzDpSSmmjmKQa9rn3SW/mKdX6vAUwFKpfWpjUKpxXpNSnPtREMLqvebBXwivmBSsM6NeOBlG62AqZUXgb59bi0UoaTO5U0PfeEVffIagr/Sl7UNZg+8HEqmMx8EgLiHfMp0pOnOkshneWmxsrH3gSRsZRWbITk6iO489TCr/XGYjmm8AJIYdTzVtXxmfcbmfGz2KRlsX1JfAawPfdy8LTI5ZD1R3+KYdjkLGdYVquTIzn4W4tfGm3'),key=await crypto.subtle.importKey('raw',code,'AES-GCM',false,['decrypt']);
 const d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12))));
 let balance=d.total,sums=d.branches.map(()=>0);
 function row(el,values,tag='td'){for(let value of values){let cell=document.createElement(tag);cell.textContent=value;el.append(cell)}}
@@ -32,7 +43,7 @@ let n=counts.reduce((a,b)=>a+b,0);balance-=n;sums=sums.map((v,i)=>v+counts[i]);r
 let sent=d.total-balance,pct=(100*sent/d.total).toFixed(1)+'%';
 row($('tfoot').insertRow(),['누적',...sums,sent,balance]);
 d.branches.forEach((name,i)=>{let a=document.createElement('article');a.className='line';a.textContent=name;let b=document.createElement('b');b.textContent=sums[i]+'박스';a.append(b);$('#branches').append(a)});
-const p=d.promo,price=Math.round(p.normal*(100-p.discount)/100),limited=Math.min(p.base,p.limit),regular=Math.floor((p.base*p.unit-limited*price)/p.unit),qty=limited+regular;
+const p=d.promo,limited=p.limit,regular=p.regular,qty=limited+regular;
 $('#benefit').textContent='행사 혜택 '+(qty-p.base)+'박스 포함';
 for(let [id,val] of Object.entries({heading:d.partner+' 납품 현황',product:d.product,stamp:d.date+' 기준',total:d.total+'박스',sent:sent+'박스',left:balance+(qty-p.base),rate:pct}))$('#'+id).textContent=val;
 $('#offer').textContent='연말 '+p.discount+'% 할인 · 최대 '+p.limit+'박스';
@@ -44,5 +55,5 @@ $('#note').textContent='행사 단가 '+limited+'박스 + 기존 계약 단가 '
 $('.ring').style.setProperty('--p',pct);$('#msg').hidden=true;$('#board').hidden=$('#copy').hidden=false;
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('#copy').textContent='복사 완료';setTimeout(()=>$('#copy').textContent='링크 복사',2000)}catch{prompt('전체 링크를 복사해 주세요.',location.href)}}
 }
-openBoard().catch(()=>$('#msg').textContent='공유받으신 전체 링크로 열어 주세요. 주소의 # 뒤에 있는 문자도 필요합니다.');
+openBoard().catch(()=>$('#msg').textContent='납품 현황을 열 수 없습니다. 닥터배에서 보내드린 새 공유 링크를 확인해 주세요.');
 </script></html>
