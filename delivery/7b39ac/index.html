@@ -6,6 +6,7 @@ main{width:min(840px,92%);margin:auto;padding:32px 0}header,.line,footer{display
 h2{font-size:18px;margin:0}#branches{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}article{background:#f3f7fa;border-radius:12px;padding:16px}article b{font-size:19px}table{border-collapse:collapse;width:100%;margin-top:16px;text-align:right;white-space:nowrap}th,td{padding:14px 6px;border-bottom:1px solid #e9edf2}th{font-size:13px;color:#54657a;background:#f6f8fb}tr>*:first-child{text-align:left}td:last-child{color:#007360;font-weight:700}tfoot{font-weight:700}tfoot td{border:none}footer{margin-top:18px}#msg{padding:28px 0} [hidden]{display:none!important}
 @media(max-width:540px){main{padding:16px 0}.card,section{padding:18px 14px;border-radius:16px}.card{gap:6px;padding:22px 16px}.ring{width:32vw;max-width:124px}.ring b{font-size:21px}.metrics{gap:15px}.metrics b,article b{font-size:16px}.number{font-size:44px}article{padding:12px 9px;font-size:13px}table{font-size:13px}th,td{font-size:12px;padding:12px 2px}small,footer,#stamp{font-size:12px}.line{flex-wrap:wrap}h2{font-size:16px}}
 @media print{button{display:none}.card{print-color-adjust:exact}section{break-inside:avoid}}
+#promo{background:#e7f7f2;border-color:#c6e8de;color:#104c45;break-inside:avoid}#promo small{color:#33675e}#change{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 8px;font-weight:600;font-size:18px}#after{font-size:26px;letter-spacing:-.05em}#extra{font-size:14px;background:#09685e;color:white;border-radius:20px;padding:4px 12px}#promo p{margin:0;font-size:13px;line-height:1.7}@media(max-width:400px){#change{gap:7px;font-size:16px}#after{font-size:22px}#extra{font-size:13px;padding:4px 8px}}
 </style>
 <main><header><span>닥터배　/　파트너 출고 관리</span><button hidden id="copy">링크 복사</button></header>
 <div id="msg">출고 내역을 확인하고 있습니다.</div>
@@ -14,11 +15,14 @@ h2{font-size:18px;margin:0}#branches{display:grid;grid-template-columns:1fr 1fr;
 <div class="card"><div><small>남은 납품 수량</small><div class="number"><b id="left"></b><span>박스</span></div><div class="metrics"><div><small>계약 수량</small><b id="total"></b></div><div><small>누적 출고</small><b id="sent"></b></div></div></div><div class="ring"><div><small>출고율</small><b id="rate"></b></div></div></div>
 <section><h2>지점별 누적 출고</h2><div id="branches"></div></section>
 <section><div class="line"><h2>출고 내역</h2><small>단위  ·  박스</small></div><table><thead><tr id="heads"></tr></thead><tbody></tbody><tfoot></tfoot></table></section>
+<section id="promo"><div class="line"><h2 id="offer"></h2><small id="period"></small></div>
+<div id="change"><span id="before"></span> → <strong id="after"></strong><span id="extra"></span></div>
+<p id="note"></p></section>
 <footer><span>잔여 수량은 두 지점이 함께 사용합니다.</span><button onclick="window.print()">인쇄 / PDF</button></footer></div></main>
 <script>
 const $=s=>document.querySelector(s),bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function openBoard(){
-const raw=bytes('B+IqvLpWm1X/XK42AOr9EJV9HGSDAejsyAF3Cs9/lYXH1eqEkfCKjwsyNY0osoO1aTyJRVUPAxpsfGqXlgAtsy6lTpHvpgS6/4FjNp20Vh0ApysAZ1JwVln99GiXkM7aIjEBnqkkGlNpLO+gUMrxEfmFoBGlos/k/CjPqhyA6xUDtSZSPnDzGbdihtAAEMHKOFRM69Klr/ViKZtFV+onYXUO9AfNMnxKlUbARBJJOWcryq5rd750S0/R7WiLstqKgG9p5hnA+429FED1RYkpgpGordpKylX7fAuu7a4ePdbZyk7606OvI5a6UQgR0ymFtVv7Fb6tkFuD41QdFvbX1E9mawhAtWQz0C9/JWrczA=='), key=await crypto.subtle.importKey('raw',bytes(location.hash.slice(1).replaceAll('-','+').replaceAll('_','/')),'AES-GCM',false,['decrypt']);
+const raw=bytes('zcjUhm/9v5OVOGAEi6RQJKeC6sLLjiKIkDzZZTQXTdvwRFEK1sXIm3GsxOkqdHaxmP8XvFqD7Kpqnaqub6W6PJ1bG7MS2uMIdgZF7lldUliJDVZrJbKTGOxVXo1+jMSayPuot859fSJ0DDRhQAyej/iYYyNzTxA1fjRnaM7uXoI+DC59uii6xCwGuMrcNRD4UuA3vVAFtK9vV1dROnQwG+45Xbn1j69E++m2fnnOeKZ/c1UlSpGnsfkAvx9k3LyumqgwMSCGIW8iPVQMNcC5qKcbWGypM+//PTb20rom95I7ST96gfp0UFejhHB2gsfnGA+peIpqyDXUJX8sPtHQ0PzcT9QlVGwRs+mLk6GdO5S4oG5uBKOwmC22SbJJcuzR/v/DnyBc0GoCxjcxURjn75A+Hi9M+bG3pTm9051Uy5d0ryJCwcEgIK0yWAEP+Nur45Ruoiao4sxhX+hB+fvhU8K8HhY0vlzRa/xh4gmX/h0mL6N6VRMdCtuBQt+X'), key=await crypto.subtle.importKey('raw',bytes(location.hash.slice(1).replaceAll('-','+').replaceAll('_','/')),'AES-GCM',false,['decrypt']);
 const d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12))));
 let balance=d.total,sums=d.branches.map(()=>0);
 function row(el,values,tag='td'){for(let value of values){let cell=document.createElement(tag);cell.textContent=value;el.append(cell)}}
@@ -29,6 +33,13 @@ let sent=d.total-balance,pct=(100*sent/d.total).toFixed(1)+'%';
 row($('tfoot').insertRow(),['누적',...sums,sent,balance]);
 d.branches.forEach((name,i)=>{let a=document.createElement('article');a.className='line';a.textContent=name;let b=document.createElement('b');b.textContent=sums[i]+'박스';a.append(b);$('#branches').append(a)});
 for(let [id,val] of Object.entries({heading:d.partner+' 납품 현황',product:d.product,stamp:d.date+' 기준',total:d.total+'박스',sent:sent+'박스',left:balance,rate:pct}))$('#'+id).textContent=val;
+const p=d.promo,price=Math.round(p.normal*(100-p.discount)/100),qty=Math.floor(p.base*p.unit/price);
+$('#offer').textContent='연말 '+p.discount+'% 할인 적용 시';
+$('#period').textContent=p.period;
+$('#before').textContent=p.base+'박스';
+$('#after').textContent=qty+'박스';
+$('#extra').textContent='+'+(qty-p.base)+'박스';
+$('#note').textContent='기존 잔여 '+p.base+'박스에 해당하는 금액 전액에 행사 단가를 적용한 예상 수량입니다. 이미 출고된 물량은 제외했습니다.';
 $('.ring').style.setProperty('--p',pct);$('#msg').hidden=true;$('#board').hidden=$('#copy').hidden=false;
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('#copy').textContent='복사 완료';setTimeout(()=>$('#copy').textContent='링크 복사',2000)}catch{prompt('전체 링크를 복사해 주세요.',location.href)}}
 }
