@@ -12,7 +12,7 @@ h2{font-size:18px;margin:0}#branches{display:grid;grid-template-columns:1fr 1fr;
 <div id="msg">출고 내역을 확인하고 있습니다.</div>
 <div hidden id="board">
 <h1 id="heading"></h1><div class="line"><span id="product"></span><span id="stamp"></span></div>
-<div class="card"><div><small>남은 납품 수량</small><div class="number"><b id="left"></b><span>박스</span></div><div class="metrics"><div><small>계약 수량</small><b id="total"></b></div><div><small>누적 출고</small><b id="sent"></b></div></div></div><div class="ring"><div><small>출고율</small><b id="rate"></b></div></div></div>
+<div class="card"><div><small>남은 납품 수량</small><div class="number"><b id="left"></b><span>박스</span></div><small id="benefit" style="color:#85f2d9"></small><div class="metrics"><div><small>계약 수량</small><b id="total"></b></div><div><small>누적 출고</small><b id="sent"></b></div></div></div><div class="ring"><div><small>출고율</small><b id="rate"></b></div></div></div>
 <section><h2>지점별 누적 출고</h2><div id="branches"></div></section>
 <section><div class="line"><h2>출고 내역</h2><small>단위  ·  박스</small></div><table><thead><tr id="heads"></tr></thead><tbody></tbody><tfoot></tfoot></table></section>
 <section id="promo"><div class="line"><h2 id="offer"></h2><small id="period"></small></div>
@@ -32,8 +32,9 @@ let n=counts.reduce((a,b)=>a+b,0);balance-=n;sums=sums.map((v,i)=>v+counts[i]);r
 let sent=d.total-balance,pct=(100*sent/d.total).toFixed(1)+'%';
 row($('tfoot').insertRow(),['누적',...sums,sent,balance]);
 d.branches.forEach((name,i)=>{let a=document.createElement('article');a.className='line';a.textContent=name;let b=document.createElement('b');b.textContent=sums[i]+'박스';a.append(b);$('#branches').append(a)});
-for(let [id,val] of Object.entries({heading:d.partner+' 납품 현황',product:d.product,stamp:d.date+' 기준',total:d.total+'박스',sent:sent+'박스',left:balance,rate:pct}))$('#'+id).textContent=val;
 const p=d.promo,price=Math.round(p.normal*(100-p.discount)/100),limited=Math.min(p.base,p.limit),regular=Math.floor((p.base*p.unit-limited*price)/p.unit),qty=limited+regular;
+$('#benefit').textContent='행사 혜택 '+(qty-p.base)+'박스 포함';
+for(let [id,val] of Object.entries({heading:d.partner+' 납품 현황',product:d.product,stamp:d.date+' 기준',total:d.total+'박스',sent:sent+'박스',left:balance+(qty-p.base),rate:pct}))$('#'+id).textContent=val;
 $('#offer').textContent='연말 '+p.discount+'% 할인 · 최대 '+p.limit+'박스';
 $('#period').textContent=p.period;
 $('#before').textContent=p.base+'박스';
