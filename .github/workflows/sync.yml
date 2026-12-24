@@ -2,8 +2,8 @@ name: 주문 동기화
 
 on:
   schedule:
-    - cron: '40 3 * * *'   # 12:40 KST (포장 PC 12:10 게시 후)
-    - cron: '40 9 * * *'   # 18:40 KST (18:00 게시 후)
+    # 평소 동기화는 drbae-map 의 'Firestore 게시' 가 끝난 직후 그쪽 ledger-sync 작업이 실행한다 (2026-12-25).
+    # 아래 예약은 하루 한 번 보정용 (GitHub 예약은 몇 시간 늦게 돌 수 있음).
     - cron: '0 13 * * *'   # 22:00 KST 보정
   workflow_dispatch:
 

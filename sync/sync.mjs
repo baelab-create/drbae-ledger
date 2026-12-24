@@ -6,8 +6,20 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const C = require('../shared/core.js');
 
-const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}');
-if (!sa.project_id) { console.error('FIREBASE_SERVICE_ACCOUNT 비밀값이 없습니다.'); process.exit(1); }
+// drbae-map 의 비밀값은 바깥 중괄호 없이 등록돼 있어 보완해 읽는다 (publish_firestore.mjs 와 같은 함수)
+function parseSA(raw) {
+  let t = String(raw || '').replace(/^﻿/, '').trim();
+  if (!t) return null;
+  const tryJson = x => { try { return JSON.parse(x); } catch (e) { return null; } };
+  let j = tryJson(t);
+  if (!j && t.includes('{')) j = tryJson(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+  // 첫 줄 { 와 마지막 줄 } 를 빼고 붙여 넣은 경우 보완
+  if (!j && !t.startsWith('{')) j = tryJson('{' + t.replace(/,\s*$/, '') + '}');
+  if (!j) { try { j = tryJson(Buffer.from(t, 'base64').toString('utf8')); } catch (e) {} }
+  return j;
+}
+const sa = parseSA(process.env.FIREBASE_SERVICE_ACCOUNT || '');
+if (!sa || !sa.project_id) { console.error('FIREBASE_SERVICE_ACCOUNT 비밀값이 없습니다.'); process.exit(1); }
 initializeApp({ credential: cert(sa) });
 const db = getFirestore();
 
