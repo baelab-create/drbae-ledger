@@ -73,6 +73,7 @@
      결과: na(대상 아님) | init(등록 달) | hit(소통 완료) | try(시도 2회) | miss(미이행) */
   function judge(shop, m, acts) {
     if (!shop || shop.status === '제외') return 'na';
+    if (shop.orderTo && m > ym(shop.orderTo)) return 'na';   // 담당 종료(본사 직거래 전환) 뒤의 달은 대상 아님
     var r = ym(shop.regDate || shop.createdAt);
     if (!r || m < r) return 'na';
     var d = 0, t = 0;
@@ -112,7 +113,7 @@
   }
   /* 3개월 무주문(주요 관리 대상) 여부 */
   function noOrderFlag(shop, stats) {
-    if (shop.status === '제외') return false;
+    if (shop.status === '제외' || shop.orderTo) return false;
     if (stats.last) return daysAgo(stats.last) > NO_ORDER_DAYS;
     return daysAgo(shop.regDate || shop.createdAt) > NO_ORDER_DAYS;
   }
@@ -153,9 +154,11 @@
   function masterLink(masters) {
     var link = {};
     (masters || []).forEach(function (m) {
-      if (!m || !m.partner || !m.partner.ledgerKey || !m.partner.shopId) return;
-      if (m.status === 'excluded') return;
-      link[m.id] = { ledgerKey: m.partner.ledgerKey, shopId: m.partner.shopId };
+      if (!m || m.status === 'excluded') return;
+      if (m.partner && m.partner.ledgerKey && m.partner.shopId) { link[m.id] = { ledgerKey: m.partner.ledgerKey, shopId: m.partner.shopId }; return; }
+      // 본사 직거래로 바뀐 거래처(partnerPast): until(YYYY-MM-DD, 포함)까지 발송분만 옛 파트너 대장에 남긴다 — 이미 정산한 달 보존
+      var pp = m.partnerPast;
+      if (pp && pp.ledgerKey && pp.shopId && /^\d{4}-\d{2}-\d{2}$/.test(String(pp.until || ''))) link[m.id] = { ledgerKey: pp.ledgerKey, shopId: pp.shopId, until: String(pp.until) };
     });
     // 합쳐진 거래처(mergedInto)는 살아남은 쪽의 연결을 따른다
     (masters || []).forEach(function (m) { if (m && m.mergedInto && link[m.mergedInto] && !link[m.id]) link[m.id] = link[m.mergedInto]; });
@@ -199,16 +202,17 @@
       var cands = [];
       // 1순위: 거래처 마스터 연결 (거래처ID → 파트너 거래처). 컨트롤 타워가 정한 것이므로 이름·주소 매칭보다 우선
       var mid = r['거래처ID'] || '';
-      if (link && mid && link[mid]) { var ls = byKey[link[mid].ledgerKey + '/' + link[mid].shopId]; if (ls) cands.push(ls); }
+      var lk = (link && mid && link[mid]) || null, date = String(r['발송일'] || '').slice(0, 10);
+      var ended = !!(lk && lk.until);          // 파트너 담당이 끝난 거래처 — 종료일 뒤 발송분은 어느 대장에도 넣지 않는다 (이름·주소 매칭도 안 함)
+      if (lk && !(ended && (!date || date > lk.until))) { var ls = byKey[lk.ledgerKey + '/' + lk.shopId]; if (ls) cands.push(ls); }
       // 마스터가 본사 직거래로 둔 거래처(연결 없음)는 이름·주소 매칭으로 파트너 대장에 넣지 않는다 (같은 건물 주소 등 오매칭 방지)
-      var hqDirect = !!(direct && mid && direct[mid]);
+      var hqDirect = ended || !!(direct && mid && direct[mid]);
       if (!cands.length && !hqDirect) [rep, shopOpt, recv].forEach(function (n) { var k = nameKey(n); if (k && byName[k]) cands = cands.concat(byName[k]); });
       if (!cands.length && !hqDirect) {
         var ak = addrKey(addr);
         addrList.forEach(function (e) { if (addrMatch(e.k, ak)) cands.push(e.s); });
       }
       var res = pick(cands);
-      var date = String(r['발송일'] || '').slice(0, 10);
       var amount = +String(r['최종 상품별 총 주문금액'] || '0').replace(/[^0-9.-]/g, '') || 0;
       if (!res) {
         var b2b = !!shopOpt || (rep && recv && nameKey(rep) !== nameKey(recv));
